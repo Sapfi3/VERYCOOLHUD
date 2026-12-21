@@ -24,10 +24,9 @@ if(SERVER)then
 elseif(CLIENT)then
 
     -- local hp=Material('materials/vgui/health.png') мы тебя не забудем, черепок
-    local ovr,HP, ARM
-    local hptext,colarmor=Color(226,226,226),Color(105,240,250)
-    local invisible_man = Color(0,0,0,0)
-    local colors={
+    local OVR, HP_head, ARM
+    local invisible_man, colarmor = Color(0,0,0,0), Color(105,240,250)
+    local colors = {
         Color(73,255,216),
         Color(163,255,139),
         Color(233,255,111),
@@ -55,27 +54,27 @@ elseif(CLIENT)then
         local Health = LP:Health()
         if !LP:IsValid() or !LP:Alive() then return end
         -- Выбор заголовка хп
-        if Health>100 then HP='OVERHEALTH' else HP='HEALTH' end
+        if Health>100 then HP_head='OVERHEALTH' else HP_head='HEALTH' end
         -- Выбор цвета
-        if Health>100 then ovr=colors[1] elseif Health>80 then ovr=colors[2] elseif Health>50 then ovr=colors[3] elseif Health>20 then ovr=colors[4] elseif Health>10 then ovr=colors[5] else ovr=colors[6] end
+        if Health>100 then OVR=colors[1] elseif Health>80 then OVR=colors[2] elseif Health>50 then OVR=colors[3] elseif Health>20 then OVR=colors[4] elseif Health>10 then OVR=colors[5] else OVR=colors[6] end
         if LP:Armor()>0 then ARM=colarmor else ARM=invisible_man end
         -- Здоровье
-        draw.SimpleText(Health,'HPFONT',ScrW()/4*1.3,(ScrH()/high)-(high*30)-ScrH()/100,ovr)
-        draw.SimpleText(HP,'HPFONT',ScrW()/4*1.3,ScrH()/high-ScrH()/100,ovr)
+        draw.SimpleText(Health,'HPFONT',ScrW()/4*1.3,(ScrH()/high)-(high*30)-ScrH()/100,OVR)
+        draw.SimpleText(HP_head,'HPFONT',ScrW()/4*1.3,ScrH()/high-ScrH()/100,OVR)
         -- Арморка
         draw.SimpleText(LP:Armor(),'HPFONT',ScrW()/4*1.3,(ScrH()/high2)+(high2*30)-ScrH()/100,ARM)
         draw.SimpleText('ARMOR','HPFONT',ScrW()/4*1.3,ScrH()/high2-ScrH()/100,ARM)
         -- Оружие
         if IsValid(LP:GetActiveWeapon())then
             if LP:GetAmmoCount(LP:GetActiveWeapon():GetSecondaryAmmoType())== 0 then
-                draw.SimpleText('','HudDefault',ScrW()/1.15,ScrH()/1.09,ovr,TEXT_ALIGN_CENTER)
+                draw.SimpleText('','HudDefault',ScrW()/1.15,ScrH()/1.09,OVR,TEXT_ALIGN_CENTER)
             elseif LP:GetAmmoCount(LP:GetActiveWeapon():GetSecondaryAmmoType())>=1 then
-                draw.SimpleText(LP:GetAmmoCount(LP:GetActiveWeapon():GetSecondaryAmmoType()),'HPFONT',ScrW()/1.2,ScrH()/1.08,ovr,TEXT_ALIGN_CENTER)
+                draw.SimpleText(LP:GetAmmoCount(LP:GetActiveWeapon():GetSecondaryAmmoType()),'HPFONT',ScrW()/1.2,ScrH()/1.08,OVR,TEXT_ALIGN_CENTER)
             end
             if LP:GetActiveWeapon():Clip1()==-1 and LP:GetAmmoCount(LP:GetActiveWeapon():GetPrimaryAmmoType())!=0 then
-                draw.SimpleText(LP:GetAmmoCount(LP:GetActiveWeapon():GetPrimaryAmmoType()), "HPFONT",ScrW()/1.2,ScrH()/1.1,ovr,TEXT_ALIGN_CENTER)
+                draw.SimpleText(LP:GetAmmoCount(LP:GetActiveWeapon():GetPrimaryAmmoType()), "HPFONT",ScrW()/1.2,ScrH()/1.1,OVR,TEXT_ALIGN_CENTER)
             elseif LP:GetActiveWeapon():Clip1()!=-1 then
-                draw.SimpleText(LP:GetActiveWeapon():Clip1().." / "..LP:GetAmmoCount(LP:GetActiveWeapon():GetPrimaryAmmoType()), "HPFONT",ScrW()/1.2,ScrH()/1.125,ovr,TEXT_ALIGN_CENTER)
+                draw.SimpleText(LP:GetActiveWeapon():Clip1().." / "..LP:GetAmmoCount(LP:GetActiveWeapon():GetPrimaryAmmoType()), "HPFONT",ScrW()/1.2,ScrH()/1.125,OVR,TEXT_ALIGN_CENTER)
             end
         end
     end)
@@ -111,19 +110,23 @@ elseif(CLIENT)then
     timer.Simple(4,function()
         hook.Add('Think','vch.think',function()
             local LP = LocalPlayer()
-            if !GetConVar('vch_show_entity'):GetBool() or LP:InVehicle() then
-                if vch.weap:IsValid() and LP:IsValid() and LP:Alive() then vch.weap:SetModel('')end
-            else
-                if vch.weap:IsValid() and LP:IsValid() and LP:Alive() and LP:GetActiveWeapon():IsValid() then vch.weap:SetModel(LP:GetActiveWeapon():GetModel())end
-            end
-            if !GetConVar('vch_show_model'):GetBool() then
-                if vch.skeletik:IsValid() and LP:IsValid() and LP:Alive() then vch.skeletik:SetModel('')end
-            else
-                if vch.skeletik:IsValid() and LP:IsValid() and LP:Alive() then vch.skeletik:SetModel(LP:GetModel())
-                vch.skeletik.Entity:SetSkin(LP:GetSkin())
-                for k, value in ipairs(LP:GetBodyGroups()) do
-                    vch.skeletik.Entity:SetBodygroup(value.id, LP:GetBodygroup(value.id))end
-                function vch.skeletik.Entity:GetPlayerColor() return Vector(LP:GetPlayerColor())end
+            if LP:IsValid() and LP:Alive() then
+                if !GetConVar('vch_show_entity'):GetBool() or LP:InVehicle() then
+                    if vch.weap:IsValid() then vch.weap:SetModel('') end
+                else
+                    if vch.weap:IsValid() and LP:GetActiveWeapon():IsValid() then vch.weap:SetModel(LP:GetActiveWeapon():GetModel()) end
+                end
+                if vch.skeletik:IsValid() then
+                    if !GetConVar('vch_show_model'):GetBool() then
+                         vch.skeletik:SetModel('')
+                    else
+                        vch.skeletik:SetModel(LP:GetModel())
+                        vch.skeletik.Entity:SetSkin(LP:GetSkin())
+                        for k, v in ipairs(LP:GetBodyGroups()) do
+                            vch.skeletik.Entity:SetBodygroup(v.id, LP:GetBodygroup(v.id))
+                        end
+                        function vch.skeletik.Entity:GetPlayerColor() return Vector(LP:GetPlayerColor()) end
+                    end
                 end
             end
         end)
