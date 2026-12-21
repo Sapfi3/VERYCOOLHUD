@@ -2,6 +2,7 @@ AddCSLuaFile()
 vch=vch or {}
 
 if(SERVER)then
+
     util.AddNetworkString('vch.spawnplayer')
     hook.Add('PlayerSpawn','vch.spawndetect',function(ply)
         net.Start('vch.spawnplayer')
@@ -19,12 +20,13 @@ if(SERVER)then
         net.Start('vch.selweapon')
         net.Send(ply)
     end)
-end
 
-if(CLIENT)then
+elseif(CLIENT)then
+
     -- local hp=Material('materials/vgui/health.png') мы тебя не забудем, черепок
-    local ovr,HP
+    local ovr,HP, ARM
     local hptext,colarmor=Color(226,226,226),Color(105,240,250)
+    local invisible_man = Color(0,0,0,0)
     local colors={
         Color(73,255,216),
         Color(163,255,139),
@@ -52,15 +54,17 @@ if(CLIENT)then
         local LP = LocalPlayer()
         local Health = LP:Health()
         if !LP:IsValid() or !LP:Alive() then return end
+        -- Выбор заголовка хп
         if Health>100 then HP='OVERHEALTH' else HP='HEALTH' end
-        if Health>100 then ovr=colors[1] elseif Health<=100 and Health>=81 then ovr=colors[2] elseif Health<=80 and Health>=51 then ovr=colors[3] elseif Health<=50 and Health>=21 then ovr=colors[4] elseif Health<=20 and Health>=11 then ovr=colors[5] elseif Health<=10 then ovr=colors[6]end
-        if LP:Armor()>0 then colarmor=Color(105,240,250) else colarmor=Color(0,0,0,0) end
+        -- Выбор цвета
+        if Health>100 then ovr=colors[1] elseif Health>80 then ovr=colors[2] elseif Health>50 then ovr=colors[3] elseif Health>20 then ovr=colors[4] elseif Health>10 then ovr=colors[5] else ovr=colors[6] end
+        if LP:Armor()>0 then ARM=colarmor else ARM=invisible_man end
         -- Здоровье
         draw.SimpleText(Health,'HPFONT',ScrW()/4*1.3,(ScrH()/high)-(high*30)-ScrH()/100,ovr)
         draw.SimpleText(HP,'HPFONT',ScrW()/4*1.3,ScrH()/high-ScrH()/100,ovr)
         -- Арморка
-        draw.SimpleText(LP:Armor(),'HPFONT',ScrW()/4*1.3,(ScrH()/high2)+(high2*30)-ScrH()/100,colarmor)
-        draw.SimpleText('ARMOR','HPFONT',ScrW()/4*1.3,ScrH()/high2-ScrH()/100,colarmor)
+        draw.SimpleText(LP:Armor(),'HPFONT',ScrW()/4*1.3,(ScrH()/high2)+(high2*30)-ScrH()/100,ARM)
+        draw.SimpleText('ARMOR','HPFONT',ScrW()/4*1.3,ScrH()/high2-ScrH()/100,ARM)
         -- Оружие
         if IsValid(LP:GetActiveWeapon())then
             if LP:GetAmmoCount(LP:GetActiveWeapon():GetSecondaryAmmoType())== 0 then
@@ -78,13 +82,14 @@ if(CLIENT)then
 
     net.Receive('vch.spawnplayer',function()
         timer.Simple(0.5,function()
-            if LocalPlayer():Alive() and LocalPlayer():IsValid() then
+            local LP = LocalPlayer()
+            if LP:Alive() and LP:IsValid() then
                 vch.weap=vgui.Create('DModelPanel')
                 vch.weap:SetPos(ScrW()/2.8,ScrH()/12)
                 vch.weap:SetSize(ScrW()/1.05,ScrH()/1.05)
                 vch.weap:SetCamPos(Vector(100,180,90))
                 if GetConVar('vch_show_entity'):GetBool() then
-                    vch.weap:SetModel(LocalPlayer():GetActiveWeapon():GetModel())
+                    vch.weap:SetModel(LP:GetActiveWeapon():GetModel())
                 end
 
                 vch.skeletik=vgui.Create('DModelPanel')
@@ -93,11 +98,11 @@ if(CLIENT)then
                 vch.skeletik:SetPos(ScrW()/8,ScrH()/1.35)
                 vch.skeletik:SetSize(ScrW()/3.2,ScrH()/3)
                 if GetConVar('vch_show_model'):GetBool() then
-                    vch.skeletik:SetModel(LocalPlayer():GetModel())
-                    vch.skeletik.Entity:SetSkin(LocalPlayer():GetSkin())
-                    for k, value in ipairs(LocalPlayer():GetBodyGroups()) do
-                        vch.skeletik.Entity:SetBodygroup(value.id, LocalPlayer():GetBodygroup(value.id))end
-                    function vch.skeletik.Entity:GetPlayerColor() return Vector(LocalPlayer():GetPlayerColor())end
+                    vch.skeletik:SetModel(LP:GetModel())
+                    vch.skeletik.Entity:SetSkin(LP:GetSkin())
+                    for k, value in ipairs(LP:GetBodyGroups()) do
+                        vch.skeletik.Entity:SetBodygroup(value.id, LP:GetBodygroup(value.id))end
+                    function vch.skeletik.Entity:GetPlayerColor() return Vector(LP:GetPlayerColor())end
                 end
             end
         end)
@@ -105,19 +110,20 @@ if(CLIENT)then
 
     timer.Simple(4,function()
         hook.Add('Think','vch.think',function()
-            if !GetConVar('vch_show_entity'):GetBool() or LocalPlayer():InVehicle() then
-                if vch.weap:IsValid() and LocalPlayer():IsValid() and LocalPlayer():Alive() then vch.weap:SetModel('')end
+            local LP = LocalPlayer()
+            if !GetConVar('vch_show_entity'):GetBool() or LP:InVehicle() then
+                if vch.weap:IsValid() and LP:IsValid() and LP:Alive() then vch.weap:SetModel('')end
             else
-                if vch.weap:IsValid() and LocalPlayer():IsValid() and LocalPlayer():Alive() and LocalPlayer():GetActiveWeapon():IsValid() then vch.weap:SetModel(LocalPlayer():GetActiveWeapon():GetModel())end
+                if vch.weap:IsValid() and LP:IsValid() and LP:Alive() and LP:GetActiveWeapon():IsValid() then vch.weap:SetModel(LP:GetActiveWeapon():GetModel())end
             end
             if !GetConVar('vch_show_model'):GetBool() then
-                if vch.skeletik:IsValid() and LocalPlayer():IsValid() and LocalPlayer():Alive() then vch.skeletik:SetModel('')end
+                if vch.skeletik:IsValid() and LP:IsValid() and LP:Alive() then vch.skeletik:SetModel('')end
             else
-                if vch.skeletik:IsValid() and LocalPlayer():IsValid() and LocalPlayer():Alive() then vch.skeletik:SetModel(LocalPlayer():GetModel())
-                vch.skeletik.Entity:SetSkin(LocalPlayer():GetSkin())
-                for k, value in ipairs(LocalPlayer():GetBodyGroups()) do
-                    vch.skeletik.Entity:SetBodygroup(value.id, LocalPlayer():GetBodygroup(value.id))end
-                function vch.skeletik.Entity:GetPlayerColor() return Vector(LocalPlayer():GetPlayerColor())end
+                if vch.skeletik:IsValid() and LP:IsValid() and LP:Alive() then vch.skeletik:SetModel(LP:GetModel())
+                vch.skeletik.Entity:SetSkin(LP:GetSkin())
+                for k, value in ipairs(LP:GetBodyGroups()) do
+                    vch.skeletik.Entity:SetBodygroup(value.id, LP:GetBodygroup(value.id))end
+                function vch.skeletik.Entity:GetPlayerColor() return Vector(LP:GetPlayerColor())end
                 end
             end
         end)
@@ -129,12 +135,13 @@ if(CLIENT)then
 
     net.Receive('vch.selweapon',function()
         timer.Simple(0.2,function()
-            if LocalPlayer():Alive() and vch.weap then
+            local LP = LocalPlayer()
+            if LP:Alive() and vch.weap then
                 if not vch.weap:IsValid()then return end
-                if LocalPlayer():GetActiveWeapon():IsValid() then vch.weap:SetModel(LocalPlayer():GetActiveWeapon():GetModel())end
+                if LP:GetActiveWeapon():IsValid() then vch.weap:SetModel(LP:GetActiveWeapon():GetModel())end
 
-                if not LocalPlayer():GetActiveWeapon():IsValid()then return end
-                if LocalPlayer():GetActiveWeapon():GetClass()=='gmod_camera' then
+                if not LP:GetActiveWeapon():IsValid()then return end
+                if LP:GetActiveWeapon():GetClass()=='gmod_camera' then
                     if vch.weap then
                         vch.weap:SetPos(ScrW()*2,ScrH()*2) vch.skeletik:SetPos(ScrW()*2,ScrH()*2)
                     end
